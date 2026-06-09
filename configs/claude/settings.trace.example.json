@@ -1,0 +1,148 @@
+{
+  "allowedHttpHookUrls": [
+    "http://localhost:5057/*"
+  ],
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "http",
+            "url": "http://localhost:5057/api/hooks/claude",
+            "headers": {
+              "Authorization": "Bearer local-dev-token"
+            }
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "http",
+            "url": "http://localhost:5057/api/hooks/claude",
+            "headers": {
+              "Authorization": "Bearer local-dev-token"
+            }
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "http",
+            "url": "http://localhost:5057/api/hooks/claude",
+            "headers": {
+              "Authorization": "Bearer local-dev-token"
+            }
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "http",
+            "url": "http://localhost:5057/api/hooks/claude",
+            "headers": {
+              "Authorization": "Bearer local-dev-token"
+            }
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "http",
+            "url": "http://localhost:5057/api/hooks/claude",
+            "headers": {
+              "Authorization": "Bearer local-dev-token"
+            }
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "http",
+            "url": "http://localhost:5057/api/hooks/claude",
+            "headers": {
+              "Authorization": "Bearer local-dev-token"
+            }
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "http",
+            "url": "http://localhost:5057/api/hooks/claude",
+            "headers": {
+              "Authorization": "Bearer local-dev-token"
+            }
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "http",
+            "url": "http://localhost:5057/api/hooks/claude",
+            "headers": {
+              "Authorization": "Bearer local-dev-token"
+            }
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "http",
+            "url": "http://localhost:5057/api/hooks/claude",
+            "headers": {
+              "Authorization": "Bearer local-dev-token"
+            }
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "http",
+            "url": "http://localhost:5057/api/hooks/claude",
+            "headers": {
+              "Authorization": "Bearer local-dev-token"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
+

@@ -1,0 +1,11 @@
+services:
+  tracehub:
+    build: .
+    ports:
+      - "5057:5057"
+    environment:
+      TRACE_HUB_TOKEN: local-dev-token
+      TRACE_HUB_PORT: 5057
+    volumes:
+      - ./data:/app/data
+

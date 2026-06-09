@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Trace Hub</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --panel: #ffffff;
+      --muted: #667085;
+      --text: #101828;
+      --line: #d0d5dd;
+      --accent: #175cd3;
+      --low: #067647;
+      --medium: #b54708;
+      --high: #b42318;
+      --shadow: 0 10px 30px rgba(16, 24, 40, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      background:
+        radial-gradient(circle at top right, rgba(23, 92, 211, 0.08), transparent 24rem),
+        linear-gradient(180deg, #f8fafc 0%, var(--bg) 100%);
+      color: var(--text);
+    }
+
+    header, section { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+    .shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      gap: 20px;
+    }
+
+    header {
+      padding: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    h1, h2, h3, pre { margin: 0; }
+    h1 { font-size: 30px; }
+    .subtitle, .muted { color: var(--muted); }
+    .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    button, input {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: white;
+      color: var(--text);
+      padding: 10px 12px;
+    }
+    button { cursor: pointer; background: var(--accent); color: white; border-color: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+    }
+    .stat {
+      padding: 18px;
+    }
+    .stat .value { font-size: 24px; margin-top: 6px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 420px) 1fr;
+      gap: 20px;
+    }
+    .panel-head {
+      padding: 18px 20px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .panel-body { padding: 18px 20px 20px; }
+
+    .session-list, .timeline {
+      display: grid;
+      gap: 12px;
+      max-height: 70vh;
+      overflow: auto;
+    }
+
+    .session, .event-row {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      cursor: pointer;
+      background: #fff;
+    }
+    .session.active, .event-row.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+    .row-top, .row-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid currentColor;
+    }
+    .low { color: var(--low); }
+    .medium { color: var(--medium); }
+    .high { color: var(--high); }
+    .detail {
+      margin-top: 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #0b1220;
+      color: #d0d5dd;
+      padding: 16px;
+      overflow: auto;
+      min-height: 220px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .timeline-layout {
+      display: grid;
+      grid-template-columns: 1.4fr 0.9fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 1100px) {
+      .grid, .timeline-layout { grid-template-columns: 1fr; }
+      .session-list, .timeline { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Agent Trace Hub</h1>
+        <div class="subtitle">Claude Code Decision Trace</div>
+      </div>
+      <div class="controls">
+        <label>Limit <input id="limitInput" type="number" min="1" max="500" value="50"></label>
+        <label><input id="autoRefreshInput" type="checkbox" checked> Auto-refresh</label>
+        <button id="refreshButton" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <div class="stats">
+      <section class="stat">
+        <div class="muted">API health</div>
+        <div class="value" id="healthValue">Checking...</div>
+      </section>
+      <section class="stat">
+        <div class="muted">Total sessions</div>
+        <div class="value" id="sessionCountValue">0</div>
+      </section>
+      <section class="stat">
+        <div class="muted">Selected session</div>
+        <div class="value" id="selectedSessionValue">All</div>
+      </section>
+    </div>
+
+    <div class="grid">
+      <section>
+        <div class="panel-head">
+          <h2>Sessions</h2>
+          <div class="muted" id="sessionMeta">Latest first</div>
+        </div>
+        <div class="panel-body">
+          <div class="session-list" id="sessionList"></div>
+        </div>
+      </section>
+
+      <section>
+        <div class="panel-head">
+          <h2>Timeline</h2>
+          <div class="muted" id="timelineMeta">Awaiting data</div>
+        </div>
+        <div class="panel-body timeline-layout">
+          <div class="timeline" id="timeline"></div>
+          <div>
+            <h3>Event detail</h3>
+            <div class="detail" id="eventDetail">Select an event to inspect its redacted payload.</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      sessions: [],
+      events: [],
+      selectedSessionId: null,
+      selectedEventId: null,
+      timerId: null
+    };
+
+    const limitInput = document.getElementById('limitInput');
+    const autoRefreshInput = document.getElementById('autoRefreshInput');
+    const refreshButton = document.getElementById('refreshButton');
+
+    refreshButton.addEventListener('click', load);
+    autoRefreshInput.addEventListener('change', syncTimer);
+    limitInput.addEventListener('change', load);
+
+    async function load() {
+      const limit = clampLimit(Number(limitInput.value) || 50);
+      limitInput.value = String(limit);
+
+      await loadHealth();
+      await loadSessions(limit);
+      await loadEvents(Math.min(limit * 4, 200));
+      render();
+    }
+
+    async function loadHealth() {
+      try {
+        const response = await fetch('/health');
+        const data = await response.json();
+        document.getElementById('healthValue').textContent = data.status || 'unknown';
+      } catch {
+        document.getElementById('healthValue').textContent = 'offline';
+      }
+    }
+
+    async function loadSessions(limit) {
+      const response = await fetch(`/api/sessions?limit=${limit}`);
+      state.sessions = response.ok ? await response.json() : [];
+      if (state.selectedSessionId && !state.sessions.some(item => item.sessionId === state.selectedSessionId)) {
+        state.selectedSessionId = null;
+      }
+      document.getElementById('sessionCountValue').textContent = String(state.sessions.length);
+      document.getElementById('selectedSessionValue').textContent = state.selectedSessionId || 'All';
+    }
+
+    async function loadEvents(limit) {
+      const sessionQuery = state.selectedSessionId ? `&sessionId=${encodeURIComponent(state.selectedSessionId)}` : '';
+      const response = await fetch(`/api/events?limit=${limit}${sessionQuery}`);
+      state.events = response.ok ? await response.json() : [];
+      if (state.selectedEventId && !state.events.some(item => item.id === state.selectedEventId)) {
+        state.selectedEventId = state.events[0]?.id || null;
+      }
+      if (!state.selectedEventId && state.events.length > 0) {
+        state.selectedEventId = state.events[0].id;
+      }
+    }
+
+    function render() {
+      renderSessions();
+      renderEvents();
+    }
+
+    function renderSessions() {
+      const root = document.getElementById('sessionList');
+      root.innerHTML = '';
+
+      const allCard = makeSessionCard({
+        sessionId: null,
+        cwd: 'All sessions',
+        eventCount: state.events.length,
+        lastEventType: 'mixed',
+        riskLevel: 'low',
+        lastSeenUtc: null
+      }, !state.selectedSessionId);
+      root.appendChild(allCard);
+
+      for (const session of state.sessions) {
+        root.appendChild(makeSessionCard(session, state.selectedSessionId === session.sessionId));
+      }
+    }
+
+    function makeSessionCard(session, active) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `session ${active ? 'active' : ''}`;
+      card.innerHTML = `
+        <div class="row-top">
+          <strong>${escapeHtml(session.sessionId || 'All')}</strong>
+          <span class="badge ${session.riskLevel}">${session.riskLevel}</span>
+        </div>
+        <div class="row-bottom muted">
+          <span>${escapeHtml(session.cwd || '-')}</span>
+          <span>${escapeHtml(String(session.eventCount || 0))} events</span>
+        </div>
+        <div class="row-bottom muted">
+          <span>${escapeHtml(session.lastEventType || '-')}</span>
+          <span>${session.lastSeenUtc ? formatDate(session.lastSeenUtc) : '-'}</span>
+        </div>`;
+      card.addEventListener('click', async () => {
+        state.selectedSessionId = session.sessionId;
+        state.selectedEventId = null;
+        await loadEvents(Math.min(clampLimit(Number(limitInput.value) || 50) * 4, 200));
+        render();
+      });
+      return card;
+    }
+
+    function renderEvents() {
+      const timeline = document.getElementById('timeline');
+      const detail = document.getElementById('eventDetail');
+      timeline.innerHTML = '';
+      document.getElementById('timelineMeta').textContent = `${state.events.length} events loaded`;
+      document.getElementById('selectedSessionValue').textContent = state.selectedSessionId || 'All';
+
+      for (const event of state.events) {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = `event-row ${state.selectedEventId === event.id ? 'active' : ''}`;
+        row.innerHTML = `
+          <div class="row-top">
+            <strong>${escapeHtml(event.eventType)}</strong>
+            <span class="badge ${event.riskLevel}">${event.riskLevel}</span>
+          </div>
+          <div class="row-bottom muted">
+            <span>${formatDate(event.timestampUtc)}</span>
+            <span>${escapeHtml(event.phase)}</span>
+            <span>${escapeHtml(event.status)}</span>
+          </div>
+          <div class="row-bottom muted">
+            <span>${escapeHtml(event.hookEventName || '-')}</span>
+            <span>${escapeHtml(event.toolName || '-')}</span>
+          </div>
+          <div>${escapeHtml(event.summary || '')}</div>`;
+        row.addEventListener('click', () => {
+          state.selectedEventId = event.id;
+          renderEvents();
+        });
+        timeline.appendChild(row);
+      }
+
+      const selected = state.events.find(item => item.id === state.selectedEventId);
+      detail.textContent = selected ? JSON.stringify(selected.payload, null, 2) : 'Select an event to inspect its redacted payload.';
+    }
+
+    function syncTimer() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+      if (autoRefreshInput.checked) {
+        state.timerId = setInterval(load, 5000);
+      }
+    }
+
+    function clampLimit(value) {
+      return Math.max(1, Math.min(500, value));
+    }
+
+    function formatDate(value) {
+      return new Date(value).toLocaleString();
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;');
+    }
+
+    syncTimer();
+    load();
+  </script>
+</body>
+</html>
